@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookHeart, Gift, Heart, Home, Lock, Mail, RotateCcw, SkipForward, Star } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { fx } from './fx'
 import { useMusic } from './music'
 import { sfx } from './sound'
 import { LEVELS, buzz, useGame } from './state'
-import { Art, BlurBg, Bubble, HiddenHeart, Hotspot, Meter, Modal, STK, Scene, SoundToggle, Sticker, toast } from './ui'
+import { Critter, type Expr, type Pose } from './rig'
+import { Art, asset, BlurBg, Bubble, HiddenHeart, Hotspot, Meter, Modal, STK, Scene, SoundToggle, Sticker, toast } from './ui'
 
 // ---------------------------------------------------------------- Loading
 const LOAD_MSGS = ['กำลังรวบรวมความรัก...', 'กำลังโหลดความขี้งอน...', 'กำลังตามหาเจ้าหมาไซบีเรียน...', 'พบหวานใจแล้ว! ♡']
@@ -185,10 +186,14 @@ export function MapScreen() {
   const [sel, setSel] = useState(current)
   const allDone = save.final === 'yes'
   const lv = LEVELS[sel - 1]
-  const isLocked = (n: number) => n > current && !save.done.includes(n)
+  const chUnlocked = save.done.includes(7)
+  const chFinished = save.chDone.includes('letter')
+  const chCurrent = chUnlocked && !chFinished && !save.done.includes(8)
+  const isLocked = (n: number) => (n > current && !save.done.includes(n)) || (n === 8 && !chFinished && !save.done.includes(8))
+  const openChapter = () => { if (!chUnlocked) { sfx.soft(); toast('บทพิเศษจะปลดล็อกหลังผ่านด่าน 7 นะ 🔒'); return } sfx.pop(); go({ name: 'chapter' }) }
 
   const open = (n: number) => {
-    if (isLocked(n)) { sfx.soft(); buzz(10); toast(`ยังล็อกอยู่น้า ผ่านด่าน ${n - 1} ก่อนนะ ♡`); return }
+    if (isLocked(n)) { sfx.soft(); buzz(10); toast(n === 8 && chUnlocked ? 'ไปเล่นบทพิเศษ “Little Things” ให้จบก่อนนะ ♡' : `ยังล็อกอยู่น้า ผ่านด่าน ${n - 1} ก่อนนะ ♡`); return }
     sfx.pop(); go({ name: 'level', n })
   }
 
@@ -210,11 +215,12 @@ export function MapScreen() {
       <div className="scene-body relative z-10">
         <Art img="adventure-map" big>
           <div className="pointer-events-none absolute inset-0 rounded-[30px] bg-gradient-to-b from-[#2E2A6B] to-[#C77FB0] mix-blend-multiply transition-opacity duration-[1500ms]" style={{ opacity: (doneCount / 8) * 0.35 }} />
+          <MapWalkers />
           <HiddenHeart id="h-map1" style={{ left: '8%', top: '22%' }} />
           <HiddenHeart id="h-map2" style={{ left: '88%', top: '88%' }} />
           {NODES.map(([x, y], i) => {
             const n = i + 1
-            const done = save.done.includes(n), locked = isLocked(n), isCur = n === current && !done
+            const done = save.done.includes(n), locked = isLocked(n), isCur = n === current && !done && !(n === 8 && chCurrent)
             return (
               <div key={n} className="absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
                 {isCur && (
@@ -232,6 +238,19 @@ export function MapScreen() {
               </div>
             )
           })}
+          <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: '60.6%', top: '29.2%' }}>
+            {chCurrent && (
+              <motion.div className="pointer-events-none absolute -top-[46px] left-1/2 flex -translate-x-1/2" animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+                <Sticker {...STK.cat} size={34} /><Sticker {...STK.husky} size={34} className="-ml-2" />
+              </motion.div>
+            )}
+            <motion.button aria-label={`บทพิเศษ Little Things That Mean a Lot${chUnlocked ? '' : ' (ล็อก)'}`} onClick={openChapter} whileTap={{ scale: 0.85 }}
+              animate={chCurrent ? { scale: [1, 1.16, 1], rotate: [0, 8, -8, 0] } : {}} transition={chCurrent ? { repeat: Infinity, duration: 1.4 } : {}}
+              className="grid h-[clamp(30px,9vmin,46px)] w-[clamp(30px,9vmin,46px)] place-items-center rounded-full border-[3px] border-white text-lg shadow-[0_4px_0_rgba(119,83,75,.3),0_0_18px_rgba(220,160,255,.95)]"
+              style={{ background: chUnlocked ? 'linear-gradient(#F3E6FF,#C9A8F0)' : 'rgba(220,210,215,.92)' }}>
+              {chUnlocked ? (save.chDone.includes('letter') ? '💞' : '✨') : <Lock size={15} color="#9a8f96" />}
+            </motion.button>
+          </div>
           {allDone && (
             <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} aria-label="อ่านจดหมายอีกครั้ง" className="a-glow absolute z-10 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-white bg-gradient-to-b from-[#fff] to-[#ffd0de] text-rose" style={{ left: '62.5%', top: '13%' }} onClick={() => go({ name: 'letter' })}>
               <Mail size={22} />
@@ -240,6 +259,17 @@ export function MapScreen() {
         </Art>
 
         <div className="scene-panel flex flex-col gap-2.5">
+          {chUnlocked && (
+            <motion.button initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} onClick={openChapter} className={`glass flex items-center gap-2.5 p-2.5 text-left ${chCurrent ? 'ring-4 ring-[#DCCCF4]' : ''}`}>
+              <img src={asset('ch-hug')} alt="" className="h-12 w-12 flex-none rounded-2xl border-2 border-white object-cover" />
+              <div className="min-w-0 flex-1">
+                <div className="text-[10.5px] font-bold text-rose">✨ บทพิเศษก่อนคำถามสุดท้าย</div>
+                <div className="title-font truncate text-[15px] font-bold">Little Things That Mean a Lot ♡</div>
+                <div className="text-[11px]">เรื่องเล็ก ๆ ของบาส ที่มีความหมายกับเค้ามากนะ · {save.chDone.length}/12</div>
+              </div>
+              <span className="btn flex-none !px-3 !py-1.5 text-xs">{chCurrent ? 'ไปกันเลย ▶' : 'เปิดดู'}</span>
+            </motion.button>
+          )}
           <AnimatePresence mode="wait">
             <motion.div key={sel} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass p-3.5 text-center">
               <div className="text-xs font-bold text-rose">{sel === 8 ? '🎁 ภารกิจลับ' : `ด่าน ${sel} / 8`}</div>
@@ -247,18 +277,23 @@ export function MapScreen() {
               <div className="mt-0.5 flex items-center justify-center gap-1 text-xs">
                 {save.done.includes(sel) ? <>{[1, 2, 3].map((s) => <Star key={s} size={15} fill={s <= (save.stars[sel] ?? 0) ? '#FFC24B' : '#e6d9cc'} color="none" />)}<span className="ml-1">{lv.icon} {lv.badge}</span></> : isLocked(sel) ? <><Lock size={12} /> ผ่านด่านก่อนหน้าเพื่อปลดล็อก</> : <>รางวัล: {lv.icon} {lv.badge}</>}
               </div>
+              {sel === 8 && isLocked(8) && chUnlocked && <div className="mt-1 text-[11px]">เล่นบทพิเศษ “Little Things” ให้จบก่อน แล้วกล่องของขวัญจะเปิดได้นะ</div>}
               <button className={`btn mt-2.5 ${isLocked(sel) ? 'btn-gray' : ''}`} onClick={() => open(sel)}>{isLocked(sel) ? 'ยังล็อกอยู่ 🔒' : save.done.includes(sel) ? 'เล่นอีกครั้ง ♡' : sel === 8 ? 'เปิดกล่องของขวัญ ✨' : 'เริ่มด่านนี้เลย! ▶'}</button>
             </motion.div>
           </AnimatePresence>
           <div className="scroll-y flex gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:justify-center">
             {LEVELS.map((l) => (
+              <Fragment key={l.id}>
+              {l.id === 8 && chUnlocked && <button onClick={openChapter} className="chip flex-none !bg-[#F3E6FF] !px-2.5 !py-1 text-[11px]">✨ บทพิเศษ {save.chDone.length}/12</button>}
               <button key={l.id} onClick={() => { setSel(l.id); sfx.tick() }} className={`chip flex-none !px-2.5 !py-1 text-[11px] ${sel === l.id ? '!bg-[#FFE1EA] ring-2 ring-pinkd' : ''} ${isLocked(l.id) ? 'opacity-60' : ''}`}>
                 {isLocked(l.id) ? '🔒' : save.done.includes(l.id) ? '💗' : '▶'} {l.id}. {isLocked(l.id) && l.id === 8 ? '???' : l.name}
               </button>
+              </Fragment>
             ))}
           </div>
           <div className="mt-auto flex flex-wrap justify-center gap-2 pb-[env(safe-area-inset-bottom)] pl-12 lg:pl-0">
-            <button className="btn !px-4 !py-2 text-sm" onClick={() => { sfx.pop(); go({ name: 'play' }) }}><Home size={16} className="mr-1 inline" />ห้องนั่งเล่น</button>
+            <button className="btn !px-4 !py-2 text-sm" onClick={() => { sfx.pop(); go({ name: 'park' }) }}>🎡 สวนสนุก</button>
+            <button className="btn btn-soft !px-4 !py-2 text-sm" onClick={() => { sfx.pop(); go({ name: 'play' }) }}><Home size={16} className="mr-1 inline" />ห้องนั่งเล่น</button>
             <button className={`btn btn-blue !px-4 !py-2 text-sm ${allDone ? '' : 'opacity-80'}`} onClick={() => { if (allDone) { sfx.pop(); go({ name: 'handbook' }) } else { sfx.soft(); toast('คู่มือเลี้ยงแมวส้มจะปลดล็อกเมื่อจบเกมนะ 🔒') } }}>
               {allDone ? <BookHeart size={16} className="mr-1 inline" /> : <Lock size={14} className="mr-1 inline" />}คู่มือเลี้ยงแมวส้ม
             </button>
@@ -304,6 +339,26 @@ export function MapScreen() {
           </Modal>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+/** Little Kitty & Husky wandering on the map path so the world never feels frozen. */
+function MapWalkers() {
+  const [t, setT] = useState(0)
+  useEffect(() => { const i = setInterval(() => setT((v) => v + 1), 2600); return () => clearInterval(i) }, [])
+  const phase = t % 6
+  const catX = [14, 24, 34, 40, 40, 24][phase], huskyX = [58, 58, 52, 46, 46, 58][phase]
+  const catPose: Pose = phase === 3 || phase === 4 ? 'hug' : phase === 5 ? 'run' : 'walk'
+  const catExpr: Expr = phase < 2 ? 'miss' : phase < 3 ? 'excited' : phase < 5 ? 'love' : 'happy'
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-[3%] z-[5] h-[16%]" aria-hidden>
+      <motion.div className="absolute bottom-0" animate={{ left: `${catX}%` }} transition={{ duration: 2.4, ease: 'easeInOut' }}>
+        <Critter species="cat" expr={catExpr} pose={catPose} size={58} facing={phase === 5 ? -1 : 1} />
+      </motion.div>
+      <motion.div className="absolute bottom-0" animate={{ left: `${huskyX}%` }} transition={{ duration: 2.4, ease: 'easeInOut' }}>
+        <Critter species="husky" expr={phase >= 3 && phase < 5 ? 'love' : 'happy'} pose={phase === 3 || phase === 4 ? 'hug' : phase === 2 ? 'walk' : 'idle'} size={62} facing={-1} look={-1} wag />
+      </motion.div>
     </div>
   )
 }

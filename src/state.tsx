@@ -20,6 +20,10 @@ export type Save = {
   treats: number
   pets: number
   music: boolean
+  chDone: string[]
+  games: Record<string, number>
+  companion: boolean
+  chv: Record<string, unknown>
   musicVol: number
   musicMuted: boolean
 }
@@ -27,7 +31,7 @@ export type Save = {
 const KEY = 'mission-love-me-bas-v1'
 const fresh = (): Save => ({
   done: [], stars: {}, hearts: [], sound: true, night: false, rooms: {}, asks: {}, ownAgreement: '',
-  dateIdea: '', final: null, album: [null, null, null, null, null, null], mood: 2, caught: 0, fish: 0, treats: 0, pets: 0, music: true, musicVol: 30, musicMuted: false,
+  dateIdea: '', final: null, album: [null, null, null, null, null, null], mood: 2, caught: 0, fish: 0, treats: 0, pets: 0, music: true, chDone: [], chv: {}, games: {}, companion: true, musicVol: 30, musicMuted: false,
 })
 
 function load(): Save {
@@ -50,7 +54,7 @@ export const LEVELS = [
 ] as const
 
 export type Screen =
-  | { name: 'loading' } | { name: 'title' } | { name: 'prologue' } | { name: 'intro' } | { name: 'map' }
+  | { name: 'loading' } | { name: 'title' } | { name: 'prologue' } | { name: 'park' } | { name: 'game'; id: string; r?: number } | { name: 'gallery' } | { name: 'chapter' } | { name: 'stage'; k: number; r?: number } | { name: 'intro' } | { name: 'map' }
   | { name: 'level'; n: number } | { name: 'letter' } | { name: 'play' } | { name: 'catch' } | { name: 'handbook' }
 
 type Ctx = {
@@ -95,7 +99,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<Ctx>(() => {
-    const base = save.done.filter((d) => d < 8).length * 12
+    const base = save.done.filter((d) => d < 8).length * 10 + save.chDone.length
     const love = save.final === 'yes' ? 100 : Math.min(92, base + Math.min(8, save.hearts.length))
     const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0)
     return { save, set, complete, findHeart, reset, love, totalStars, screen, go: setScreen }

@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BedDouble, BookOpen, Check, CookingPot, Copy, Download, Flower2, Gift, MessageCircleHeart, Share2, Sofa } from 'lucide-react'
+import { BedDouble, BookOpen, Check, CookingPot, Copy, Download, Flower2, MessageCircleHeart, Share2, Sofa } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent as RMouse } from 'react'
 import { fx } from './fx'
+import { Critter } from './rig'
 import { useFinish, useStars } from './levels'
 import { useMusic } from './music'
 import { sfx } from './sound'
@@ -308,24 +309,27 @@ export function Level8() {
       <div className="scene-body relative z-10">
         {phase === 'gift' ? (
           <div className="m-auto flex flex-col items-center gap-4 text-center">
-            <div className="glass px-5 py-3"><div className="title-font text-xl font-bold text-rose">บาสผ่านมาครบ 7 ด่านแล้ว!</div><div className="text-sm">มีกล่องของขวัญสีทองรออยู่... แตะเพื่อเปิดดูสิ</div></div>
-            <motion.button aria-label="เปิดกล่องของขวัญ" className="a-glow grid h-40 w-40 place-items-center rounded-[36px] border-4 border-white bg-gradient-to-b from-[#FFF3C4] to-[#FFC24B] shadow-[0_0_60px_rgba(255,215,94,.9)]"
-              animate={{ rotate: [0, -5, 5, -5, 0], y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.8 }} whileTap={{ scale: 0.85 }}
-              onClick={() => { sfx.sparkle(); buzz(40); fx.burst(...center(), 'star', 40, ['#FFD75E', '#FFF3C4', '#fff']); setPhase('talk') }}>
-              <Gift size={92} color="#B5762A" strokeWidth={1.6} />
-            </motion.button>
+            <div className="glass px-5 py-3"><div className="title-font text-xl font-bold text-rose">บาสผ่านมาครบทุกด่านและบทพิเศษแล้ว!</div><div className="text-sm">ดึงริบบิ้นทั้งสองข้าง แล้วแตะตราหัวใจเพื่อเปิดนะ</div></div>
+            <GiftBox onOpen={() => setPhase('talk')} />
           </div>
         ) : <>
-          <Art img={img} big>
+          <Art img={img} big zoom={phase === 'yes' ? { scale: 1.12, x: 0, y: 3 } : undefined} slow>
             {phase === 'yes' && <motion.div initial={{ scale: 0, rotate: -12 }} animate={{ scale: 1, rotate: -4 }} transition={{ type: 'spring', delay: 0.4 }} className="ribbon absolute left-1/2 top-[4%] -translate-x-1/2 whitespace-nowrap px-4 py-1.5 text-sm font-bold text-rose">🏆 Achievement: แมวส้มคืนดีแล้ว!</motion.div>}
             {phase === 'ask' && tries > 0 && <div className="absolute inset-x-[4%] top-[4%]"><Bubble key={tries} side="left" className="!py-2 !text-sm">{RUN_LINES[Math.min(tries, 5) - 1]}</Bubble></div>}
+            {phase === 'yes' && <div className="pointer-events-none absolute inset-x-0 bottom-[-6%] flex h-[46%] items-end justify-center">
+              <motion.div initial={{ x: -140, y: -10, rotate: -20 }} animate={{ x: [-140, -40, 18], y: [-10, -120, 0], rotate: [-20, 10, -6] }} transition={{ duration: 1.3, times: [0, 0.55, 1], ease: 'easeOut' }} className="relative z-10 -mr-10">
+                <Critter species="cat" expr="love" pose="hug" size={150} />
+              </motion.div>
+              <motion.div initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.6 }}><Critter species="husky" expr="love" pose="hug" size={168} facing={-1} wag /></motion.div>
+            </div>}
+            {(phase === 'talk' || phase === 'ask') && <div className="pointer-events-none absolute bottom-[2%] right-[2%]"><Critter species="cat" expr={phase === 'ask' ? (tries > 2 ? 'askhug' : 'cry') : li < 3 ? 'cry' : li < 5 ? 'miss' : 'askhug'} pose={phase === 'ask' && tries > 2 ? 'askhug' : 'idle'} size={110} facing={-1} /></div>}
             {(phase === 'talk' || phase === 'ask') && <Hotspot x={8} y={44} w={54} h={44} label="ปลอบแมวส้ม" onTap={(e) => { sfx.purr(); fx.rise(e.clientX, e.clientY, 4) }} />}
           </Art>
 
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="glass scene-panel scroll-y p-4 text-center sm:p-5">
             {phase === 'talk' && <>
               <div className="min-h-[112px] space-y-1.5 text-left">
-                {FINAL_LINES.slice(0, li).map((l) => <p key={l} className="text-sm opacity-55">“{l}”</p>)}
+                {li > 0 && <p className="text-sm opacity-50">“{FINAL_LINES[li - 1]}”</p>}
                 <p className="text-lg font-semibold leading-relaxed">“<Typewriter key={li} text={FINAL_LINES[li]} speed={55} onDone={() => setTyped(true)} />”</p>
               </div>
               <div className="mt-3 flex justify-center gap-2">
@@ -335,24 +339,29 @@ export function Level8() {
             </>}
             {phase === 'ask' && <>
               <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring' }}>
-                <div className="title-font text-3xl font-bold text-rose">เราดีกันนะ?</div>
-                <div className="title-font mt-1 text-2xl font-bold">อย่าทิ้งหนูได้ไหม 🥺</div>
+                <div className="title-font text-[clamp(1.5rem,6vw,2rem)] font-bold text-rose">บาสคะ... เราดีกันนะ?</div>
+                <div className="mt-1 text-[15px] font-semibold leading-relaxed">เราลองค่อย ๆ เรียนรู้วิธีอยู่ด้วยกันอีกครั้งได้ไหม</div>
+                <div className="title-font mt-1 text-2xl font-bold">อย่าทิ้งหนูได้ไหมคะ 🥺</div>
               </motion.div>
               <div className="mt-5 flex items-center justify-center gap-4">
                 <span style={{ visibility: pos ? 'hidden' : 'visible' }}>{!pos ? runBtn : <span className="btn btn-gray !px-7 text-lg">ทิ้ง</span>}</span>
                 <motion.button className="btn !px-8 !py-3 text-xl" animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 1.1 }} onClick={yes}>ไม่ทิ้ง 💗</motion.button>
               </div>
               <p className="mt-3 text-[11px] opacity-70">(จับให้ได้สิ! &gt;.&lt;)</p>
-              {tries >= 5 && (
-                <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 text-sm underline decoration-dotted underline-offset-4" onClick={later}>ขอเวลาคิดก่อนนะ</motion.button>
-              )}
+              {/* an honest answer is always available, not only after chasing the runaway button */}
+              <div className={`mt-3 flex flex-wrap justify-center gap-2 ${tries >= 5 ? '' : 'opacity-80'}`}>
+                <button className="rounded-full bg-white/80 px-3 py-1 text-[12.5px] font-semibold underline decoration-dotted underline-offset-4" onClick={later}>ขอเวลาคิดก่อนนะ</button>
+                <button className="rounded-full bg-white/80 px-3 py-1 text-[12.5px] font-semibold underline decoration-dotted underline-offset-4" onClick={later}>เค้ามีเรื่องอยากคุยกันก่อน</button>
+              </div>
             </>}
             {phase === 'yes' && <>
-              <div className="title-font text-2xl font-bold text-rose">เย้! หวานใจยังอยู่กับหนู ♡</div>
-              <p className="my-2 text-sm">แมวส้มกระโดดเข้าไปกอดไซบีเรียนแน่นเลย</p>
+              <div className="title-font text-2xl font-bold text-rose">เย้! จบเกมแล้ววว</div>
+              <p className="my-1 text-base font-semibold">มาบอกรักหนูด้วยนะคะ</p>
+              <p className="mb-2 text-base font-bold text-rose">แล้วก็ขอกอดจริง ๆ ด้วย! 🤗</p>
               <Meter value={100} label="มาตรวัดความรัก" />
               <div className="mb-3 text-xs font-bold">มาตรวัดความรัก 100% 💗</div>
-              <button className="btn text-lg" onClick={() => { sfx.pop(); go({ name: 'letter' }) }}>💌 มีจดหมายถึงบาส</button>
+              <motion.button className="btn a-glow text-lg" animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 1.4 }} onClick={() => { sfx.pop(); go({ name: 'letter' }) }}>💌 มีจดหมายถึงบาส</motion.button>
+              <button className="btn btn-soft mt-2 !py-1.5 text-sm" onClick={() => { sfx.pop(); go({ name: 'game', id: 'home' }) }}>🏡 ไปเล่นในบ้านของเราต่อ</button>
             </>}
             {phase === 'later' && <>
               <Sticker {...STK.cat} size={84} className="mx-auto" />
@@ -387,7 +396,7 @@ const LETTER = [
   'ชอบบาสมาก ๆ นะ',
 ]
 
-function wrapThai(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+export function wrapThai(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: object) => { segment: (s: string) => Iterable<{ segment: string }> } }).Segmenter
   const lines: string[] = []
   for (const para of text.split('\n')) {
@@ -478,7 +487,7 @@ export function Letter() {
               {done && (
                 <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex w-full flex-col items-center">
                   <Art img="ending-fireworks" className="!w-[min(80vw,340px)]">
-                    <div className="absolute inset-x-[4%] top-[4%]"><Bubble side="left" className="!py-2 text-center"><b className="title-font text-rose">จบเกมแล้ววว!</b><br />เกมจบแล้ว แต่หนูยังอยากรักบาสต่อไปนะ<br /><b>มาบอกรักหนูด้วยยย ♡</b></Bubble></div>
+                    <div className="absolute inset-x-[4%] top-[4%]"><Bubble side="left" className="!py-2 text-center"><b className="title-font text-rose">จบเกมแล้ววว!</b><br />เกมจบแล้ว แต่หนูยังอยากรักบาสต่อไปนะ<br /><b>มาบอกรักหนูด้วยนะคะ แล้วก็ขอกอดจริง ๆ ด้วย! ♡</b></Bubble></div>
                   </Art>
                   <div className="glass mt-4 w-full p-4 text-center">
                     <textarea value={msg} onChange={(e) => { setMsg(e.target.value); setCard(null) }} maxLength={160} rows={3} placeholder="มีอะไรอยากบอกแมวส้มไหม..." aria-label="ข้อความถึงแมวส้ม"
@@ -508,6 +517,47 @@ export function Letter() {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Gift box: drag (or tap) both ribbon tails to untie, then tap the heart seal three times. Kitty pops out. */
+function GiftBox({ onOpen }: { onOpen: () => void }) {
+  const [untied, setUntied] = useState<[boolean, boolean]>([false, false])
+  const [seal, setSeal] = useState(0)
+  const [open, setOpen] = useState(false)
+  const free = untied[0] && untied[1]
+  const pull = (i: 0 | 1) => { if (untied[i]) return; sfx.whoosh(); buzz(20); setUntied((u) => (i ? [u[0], true] : [true, u[1]])) }
+  const tapSeal = () => {
+    if (!free || open) { if (!free) { sfx.soft(); toast('ดึงริบบิ้นให้หลุดก่อนนะ') } return }
+    const n = seal + 1; setSeal(n); sfx.pop(); buzz(25)
+    if (n >= 3) { setOpen(true); sfx.sparkle(); fx.burst(...center(), 'star', 40, ['#FFD75E', '#FFF3C4', '#fff']); fx.burst(...center(), 'heart', 30); setTimeout(onOpen, 1900) }
+  }
+  return (
+    <div className="relative h-64 w-64">
+      <motion.div className="absolute inset-x-6 bottom-0 top-16 rounded-[28px] border-4 border-white bg-gradient-to-b from-[#FFE9A8] to-[#FFC24B] shadow-[0_0_60px_rgba(255,215,94,.85)]" animate={open ? { scaleY: 0.9 } : { rotate: [0, -2, 2, 0] }} transition={open ? {} : { repeat: Infinity, duration: 2.2 }}>
+        <div className="absolute inset-y-0 left-1/2 w-8 -translate-x-1/2 bg-[#F06A93]" style={{ opacity: free ? 0.25 : 1, transition: 'opacity .6s' }} />
+      </motion.div>
+      <motion.div className="absolute inset-x-2 top-10 h-14 rounded-[22px] border-4 border-white bg-gradient-to-b from-[#FFF1C4] to-[#FFD46B]" animate={open ? { y: -150, rotate: -25, opacity: 0 } : {}} transition={{ duration: 0.9 }}>
+        <div className="absolute inset-y-0 left-1/2 w-8 -translate-x-1/2 bg-[#F06A93]" style={{ opacity: free ? 0.25 : 1 }} />
+      </motion.div>
+      {([0, 1] as const).map((i) => !untied[i] && (
+        <motion.button key={i} aria-label={i ? 'ดึงริบบิ้นขวา' : 'ดึงริบบิ้นซ้าย'} drag="x" dragSnapToOrigin dragConstraints={{ left: -90, right: 90 }} dragElastic={0.2}
+          onDragEnd={(_, inf) => { if (Math.abs(inf.offset.x) > 45) pull(i) }} onClick={() => pull(i)}
+          className="absolute top-2 h-14 w-20 touch-none" style={{ [i ? 'right' : 'left']: 34 } as React.CSSProperties}
+          exit={{ opacity: 0 }} animate={{ rotate: i ? [8, 14, 8] : [-8, -14, -8] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+          <svg viewBox="0 0 80 56" className="h-full w-full"><path d={i ? 'M8 34 C30 0 70 4 74 22 C70 40 34 44 8 34Z' : 'M72 34 C50 0 10 4 6 22 C10 40 46 44 72 34Z'} fill="#F06A93" stroke="#fff" strokeWidth="3" /><path d={i ? 'M10 34 L30 54' : 'M70 34 L50 54'} stroke="#F06A93" strokeWidth="8" strokeLinecap="round" /></svg>
+        </motion.button>
+      ))}
+      {!open && <motion.button aria-label="แตะตราหัวใจ" onClick={tapSeal} className="absolute left-1/2 top-[94px] z-10 grid h-16 w-16 -translate-x-1/2 place-items-center rounded-full border-4 border-white bg-gradient-to-b from-[#FF9DB5] to-[#E8517E] text-white shadow-lg"
+        animate={free ? { scale: [1, 1.15, 1], rotate: seal * 12 } : {}} transition={{ repeat: free ? Infinity : 0, duration: 0.9 }}>
+        <svg viewBox="-12 -12 24 24" className="w-8"><path d="M0 8 C-14 -3 -7 -12 0 -5 C7 -12 14 -3 0 8Z" fill="#fff" /></svg>
+        {seal > 0 && <span className="absolute -bottom-6 text-xs font-bold text-white drop-shadow">{3 - seal}</span>}
+      </motion.button>}
+      {open && <motion.div className="absolute left-1/2 top-6 z-20 -translate-x-1/2" initial={{ y: 80, scale: 0.4, opacity: 0 }} animate={{ y: -30, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 9 }}>
+        <Critter species="cat" expr="excited" pose="jump" size={150} />
+      </motion.div>}
+      <div className="absolute -bottom-9 inset-x-0 text-center text-xs font-bold text-white drop-shadow">{!free ? `ริบบิ้น ${untied.filter(Boolean).length}/2` : open ? 'เปิดแล้ว!' : 'แตะตราหัวใจ 3 ครั้ง'}</div>
     </div>
   )
 }

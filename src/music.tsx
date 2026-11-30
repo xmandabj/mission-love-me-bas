@@ -192,12 +192,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="fixed bottom-[max(.6rem,env(safe-area-inset-bottom))] left-2 z-[80] flex flex-col items-start gap-2" style={{ visibility: started ? 'visible' : 'hidden' }}>
+      <div className="music-dock pointer-events-none fixed bottom-[max(.6rem,env(safe-area-inset-bottom))] left-2 z-[80] flex flex-col items-start gap-2" style={{ visibility: started ? 'visible' : 'hidden' }}>
         {/* The panel (and the YouTube iframe inside it) stays mounted for the whole session. */}
         <motion.section aria-label="เครื่องเล่นเพลง" aria-hidden={!open}
           className="glass scroll-y max-h-[calc(100dvh-5.5rem)] w-[min(300px,calc(100vw-1rem))] origin-bottom-left p-3"
           initial={false} animate={open ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.5, y: 30 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 22 }} style={{ pointerEvents: open ? 'auto' : 'none' }}>
+          transition={{ type: 'spring', stiffness: 260, damping: 22 }} style={{ pointerEvents: open ? 'auto' : 'none', visibility: open ? 'visible' : 'hidden' }}>
           <div className="mb-2 flex items-start gap-2">
             <div className="relative flex-none">
               <Sticker {...STK.catMusic} size={42} />
@@ -262,7 +262,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
         <motion.button aria-label={open ? 'ย่อเครื่องเล่นเพลง' : `เปิดเครื่องเล่นเพลง: ${track.title} — ${track.artist}`} aria-expanded={open} whileTap={{ scale: 0.9 }}
           onClick={() => { if (closeT.current) clearTimeout(closeT.current); setOpen((o) => !o) }}
-          className="relative grid h-12 w-12 place-items-center rounded-full border-[3px] border-white shadow-[0_4px_12px_rgba(90,40,80,.45),0_0_16px_rgba(255,160,195,.8)]"
+          className="pointer-events-auto relative grid h-12 w-12 place-items-center rounded-full border-[3px] border-white shadow-[0_4px_12px_rgba(90,40,80,.45),0_0_16px_rgba(255,160,195,.8)]"
           style={{ background: 'repeating-radial-gradient(circle, #F79BB9 0 2px, #E8799F 2px 4px)' }}>
           <motion.span className="grid h-full w-full place-items-center rounded-full" animate={playing ? { rotate: 360 } : { rotate: 0 }} transition={playing ? { repeat: Infinity, duration: 4, ease: 'linear' } : { duration: 0.4 }}>
             <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[9px] text-pinkd">♥</span>

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, CalendarHeart, ChevronLeft, ChevronRight, Clock, Ear, Gift, Heart, MessageCircleHeart, MousePointerClick, Puzzle, SkipForward, Sprout } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { fx } from './fx'
+import { Critter, type Expr } from './rig'
 import { useMusic } from './music'
 import { sfx } from './sound'
 import { buzz, useGame } from './state'
@@ -71,6 +72,15 @@ const SCENES: SceneDef[] = [
   { title: 'Mission: Learn to Love Us', lines: ['นี่คือคู่มือภารกิจของเรา ♡'] },
 ]
 
+const PRO_EXPR: Expr[][] = [
+  ['miss', 'thoughtful', 'worried', 'cry', 'cry'],
+  ['lonely', 'cry', 'embarrassed', 'cry', 'worried'],
+  ['blush', 'love', 'happy', 'cry', 'thoughtful', 'excited'],
+  ['thoughtful', 'excited'],
+  ['blush', 'happy'],
+  ['thoughtful', 'excited', 'normal', 'blush', 'worried', 'askhug', 'love'],
+  ['excited'],
+]
 const NEEDS = [
   { t: 'ความชัดเจน', I: MessageCircleHeart, img: 'level-02-detective' as ArtName, stk: STK.cat, c: '#FFE1EA', body: 'ถ้าเธอไม่ว่าง แค่บอกเค้าตรง ๆ เค้าจะได้ไม่ต้องคิดไปเอง' },
   { t: 'ความสม่ำเสมอ', I: Clock, img: 'opening-bedroom' as ArtName, stk: STK.catMusic, c: '#EBDDFB', body: 'เค้าไม่ได้อยากคุยกับเธอตลอดเวลา แต่อยากรู้สึกว่าเรายังมีพื้นที่ให้กัน' },
@@ -141,7 +151,7 @@ function GlowHeart({ style }: { style: CSSProperties }) {
     </motion.svg>
   )
 }
-const Paw = ({ color, className = '', style }: { color: string; className?: string; style?: CSSProperties }) => (
+export const Paw = ({ color, className = '', style }: { color: string; className?: string; style?: CSSProperties }) => (
   <svg viewBox="0 0 32 32" className={className} style={style} aria-hidden>
     <g fill={color} stroke="#fff" strokeWidth="1.4"><ellipse cx="16" cy="21" rx="7.5" ry="6.5" /><ellipse cx="6.5" cy="13" rx="3" ry="4" /><ellipse cx="12.5" cy="7" rx="3" ry="4" /><ellipse cx="19.5" cy="7" rx="3" ry="4" /><ellipse cx="25.5" cy="13" rx="3" ry="4" /></g>
   </svg>
@@ -332,18 +342,22 @@ export function Prologue() {
           {overlay}
         </Art>
 
-        <motion.div key={sc} ref={panel} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass scene-panel scroll-y flex flex-col p-4 sm:p-5">
+        <motion.div key={sc} ref={panel} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass scene-panel scroll-y flex flex-col p-4 sm:p-5 [&>*]:shrink-0">
           {/* dialogue */}
           <div className="space-y-2" onClick={() => { if (!linesDone) showAll() }}>
-            {S.lines.slice(0, instant ? S.lines.length : li).map((l) => (
-              <motion.p key={l} layout className="text-[13.5px] leading-relaxed opacity-60 sm:text-sm">“{l}”</motion.p>
-            ))}
-            {!instant && (
-              <p className="text-[16.5px] font-semibold leading-relaxed sm:text-lg">
-                “<Typewriter key={`${sc}-${li}`} text={S.lines[li]} speed={sc === 1 ? 52 : 44} onDone={() => setTyped(true)} />”
-              </p>
-            )}
-            {!linesDone && <div className="text-right text-[10px] opacity-50">แตะเพื่ออ่านทั้งหมด</div>}
+            <div className="flex items-end gap-2">
+              <motion.div key={`${sc}-${li}-${petted}-${hugged}`} initial={{ scale: 0.85, y: 6 }} animate={{ scale: 1, y: 0 }} className="-mb-1 flex-none">
+                <Critter species="cat" size={70} expr={PRO_EXPR[sc][Math.min(instant ? S.lines.length - 1 : li, PRO_EXPR[sc].length - 1)] === 'cry' && sc === 1 && petted ? 'sleep' : sc === 2 && hugged ? 'love' : PRO_EXPR[sc][Math.min(instant ? S.lines.length - 1 : li, PRO_EXPR[sc].length - 1)]} />
+              </motion.div>
+              <div className="min-w-0 flex-1 rounded-2xl bg-white/70 px-3 py-2">
+                {(instant ? S.lines.length > 1 : li > 0) && <p className="line-clamp-1 text-[12.5px] opacity-50">“{S.lines[(instant ? S.lines.length - 1 : li) - 1]}”</p>}
+                {instant
+                  ? <p className="text-[16.5px] font-semibold leading-relaxed sm:text-lg">“{S.lines[S.lines.length - 1]}”</p>
+                  : <p className="text-[16.5px] font-semibold leading-relaxed sm:text-lg">“<Typewriter key={`${sc}-${li}`} text={S.lines[li]} speed={sc === 1 ? 52 : 44} onDone={() => setTyped(true)} />”</p>}
+                <div className="text-right text-[10px] opacity-50">{Math.min(li + 1, S.lines.length)}/{S.lines.length}</div>
+              </div>
+            </div>
+            
           </div>
 
           {/* scene content */}
@@ -458,7 +472,7 @@ export function Prologue() {
           {/* controls */}
           <div className="sticky -bottom-4 -mx-4 mt-auto bg-gradient-to-t from-[#fbeaf1] via-[#fbeaf1] via-80% to-transparent px-4 pb-1 pt-5 sm:-bottom-5 sm:-mx-5 sm:px-5">
             <div className="flex flex-col items-center gap-2">
-              {linesDone ? action : <button className="btn btn-soft !py-1.5 text-sm" onClick={showAll}>อ่านต่อทั้งหมด ⏭</button>}
+              {linesDone ? action : <button className="btn btn-soft !py-1.5 text-sm" onClick={showAll}>ข้ามบทพูด ⏭</button>}
               <div className="flex w-full items-center justify-between text-xs">
                 <button className="ml-12 flex items-center gap-0.5 rounded-full bg-white/70 px-2.5 py-1 font-semibold min-[880px]:ml-0" onClick={() => goScene(sc - 1)}><ChevronLeft size={14} />{sc === 0 ? 'หน้าแรก' : 'ย้อนกลับ'}</button>
                 <button className="flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 font-semibold" onClick={finish}><SkipForward size={13} />ข้ามบทนำ</button>

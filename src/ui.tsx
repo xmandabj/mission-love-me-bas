@@ -60,7 +60,7 @@ export function Meter({ value, color = '#E8799F', label, icon }: { value: number
 }
 
 export const asset = (name: string) => `${import.meta.env.BASE_URL}assets/${name}.png`
-export type ArtName = 'opening-bedroom' | 'character-introduction' | 'adventure-map' | 'level-01-feelings' | 'level-02-detective' | 'level-03-comfort' | 'level-04-date' | 'level-05-personal-space' | 'level-06-bridge' | 'level-07-home' | 'level-08-final-question' | 'ending-fireworks' | 'memory-old-cat' | 'memory-crying' | 'sunrise-together'
+export type ArtName = 'opening-bedroom' | 'character-introduction' | 'adventure-map' | 'level-01-feelings' | 'level-02-detective' | 'level-03-comfort' | 'level-04-date' | 'level-05-personal-space' | 'level-06-bridge' | 'level-07-home' | 'level-08-final-question' | 'ending-fireworks' | 'memory-old-cat' | 'memory-crying' | 'sunrise-together' | 'ch-cry' | 'ch-after' | 'ch-hug'
 
 /** Full-screen blurred version of an illustration (cross-fades when the image changes). */
 export function BlurBg({ img }: { img: ArtName }) {
