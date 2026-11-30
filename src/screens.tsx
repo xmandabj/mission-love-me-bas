@@ -59,7 +59,7 @@ export function Title() {
   const [started, setStarted] = useState(false)
   const [about, setAbout] = useState(false)
   const [line, setLine] = useState<{ who: 'cat' | 'husky'; t: string } | null>(null)
-  const begin = (to: 'intro' | 'map') => {
+  const begin = (to: 'prologue' | 'map') => {
     if (started) return
     setStarted(true)
     music.start(); sfx.meow(); buzz([20, 30, 40])
@@ -94,10 +94,11 @@ export function Title() {
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} className="glass-dark px-4 py-1 text-center text-[13px] sm:text-base">
           เว็บไซต์นี้สร้างขึ้นเพื่อหวานใจของหนูเพียงคนเดียว ♡
         </motion.p>
-        <motion.button initial={{ scale: 0 }} animate={{ scale: [1, 1.05, 1] }} transition={{ delay: 1.2, scale: { repeat: Infinity, duration: 1.8 } }} className="btn !px-10 !py-3 text-xl" onClick={() => begin(hasSave ? 'map' : 'intro')}>
+        <motion.button initial={{ scale: 0 }} animate={{ scale: [1, 1.05, 1] }} transition={{ delay: 1.2, scale: { repeat: Infinity, duration: 1.8 } }} className="btn !px-10 !py-3 text-xl" onClick={() => begin(hasSave ? 'map' : 'prologue')}>
           {hasSave ? 'เล่นต่อเลย! ♥' : 'เริ่มภารกิจเลย! ♥'}
         </motion.button>
         <div className="flex gap-2">
+          {hasSave && <button className="btn btn-soft !py-1.5 text-sm" onClick={() => begin('prologue')}>ดูบทนำอีกครั้ง ♡</button>}
           {hasSave && <button className="btn btn-soft !py-1.5 text-sm" onClick={() => { reset(); toast('เริ่มใหม่ตั้งแต่ต้นแล้วนะ') }}>เริ่มใหม่</button>}
           <button className="btn btn-soft !py-1.5 text-sm" onClick={() => setAbout(true)}>เกี่ยวกับเกม</button>
         </div>

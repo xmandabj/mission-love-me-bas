@@ -5,6 +5,7 @@ import { FxLayer, fx } from './fx'
 import { MusicProvider } from './music'
 import { Level1, Level2, Level3, Level4 } from './levels'
 import { Letter, Level5, Level6, Level7, Level8 } from './levels2'
+import { Prologue } from './prologue'
 import { Intro, Loading, MapScreen, Title } from './screens'
 import { GameProvider, reducedMotion, useGame } from './state'
 import { ToastHost } from './ui'
@@ -18,6 +19,7 @@ function Router() {
   switch (screen.name) {
     case 'loading': view = <Loading />; break
     case 'title': view = <Title />; break
+    case 'prologue': view = <Prologue />; break
     case 'intro': view = <Intro />; break
     case 'map': view = <MapScreen />; break
     case 'level': {

@@ -60,7 +60,7 @@ export function Meter({ value, color = '#E8799F', label, icon }: { value: number
 }
 
 export const asset = (name: string) => `${import.meta.env.BASE_URL}assets/${name}.png`
-export type ArtName = 'opening-bedroom' | 'character-introduction' | 'adventure-map' | 'level-01-feelings' | 'level-02-detective' | 'level-03-comfort' | 'level-04-date' | 'level-05-personal-space' | 'level-06-bridge' | 'level-07-home' | 'level-08-final-question' | 'ending-fireworks'
+export type ArtName = 'opening-bedroom' | 'character-introduction' | 'adventure-map' | 'level-01-feelings' | 'level-02-detective' | 'level-03-comfort' | 'level-04-date' | 'level-05-personal-space' | 'level-06-bridge' | 'level-07-home' | 'level-08-final-question' | 'ending-fireworks' | 'memory-old-cat' | 'memory-crying' | 'sunrise-together'
 
 /** Full-screen blurred version of an illustration (cross-fades when the image changes). */
 export function BlurBg({ img }: { img: ArtName }) {
@@ -76,13 +76,14 @@ export function BlurBg({ img }: { img: ArtName }) {
 
 const SPARKS = [[12, 14, 0], [86, 10, 0.6], [92, 62, 1.2], [8, 70, 1.8], [50, 6, 0.9], [70, 90, 0.3]]
 /** The sharp illustration card. Children are overlaid on top of the artwork (positions in %). */
-export function Art({ img, children, big, className = '', onClick, zoom }: { img: ArtName; children?: ReactNode; big?: boolean; className?: string; onClick?: () => void; zoom?: { scale: number; x: number; y: number } }) {
+export function Art({ img, children, big, className = '', onClick, zoom, style, filter, slow }: { img: ArtName; children?: ReactNode; big?: boolean; className?: string; onClick?: () => void; zoom?: { scale: number; x: number; y: number }; style?: CSSProperties; filter?: string; slow?: boolean }) {
   return (
-    <motion.div className={`art ${big ? 'big' : ''} ${className}`} initial={{ scale: 0.86, opacity: 0, y: 24 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }} onClick={onClick}>
+    <motion.div className={`art ${big ? 'big' : ''} ${className}`} initial={{ scale: 0.86, opacity: 0, y: 24 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }} onClick={onClick} style={style}>
       <div className="art-frame art-shine">
         <AnimatePresence>
           <motion.img key={img} src={asset(img)} alt="" draggable={false} className="absolute inset-0"
-            initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: zoom?.scale ?? 1, x: `${zoom?.x ?? 0}%`, y: `${zoom?.y ?? 0}%` }} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
+            initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: zoom?.scale ?? 1, x: `${zoom?.x ?? 0}%`, y: `${zoom?.y ?? 0}%` }} exit={{ opacity: 0 }} style={{ filter, transition: 'filter 1.6s ease' }}
+            transition={{ duration: 0.9, ease: 'easeInOut', ...(slow ? { scale: { duration: 6, ease: 'easeInOut' }, x: { duration: 6, ease: 'easeInOut' }, y: { duration: 6, ease: 'easeInOut' } } : {}) }} />
         </AnimatePresence>
       </div>
       {SPARKS.map(([x, y, d], i) => (

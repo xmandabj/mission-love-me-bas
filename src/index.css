@@ -163,3 +163,11 @@ button { font-family: inherit; cursor: inherit; }
 @media (prefers-reduced-motion: reduce) { .art-shine::after, .a-ken { animation: none !important; } .art-frame, .blur-bg { transform: none; } }
 
 }
+
+/* ---------- prologue ---------- */
+@keyframes rain { from { transform: translateY(0); } to { transform: translateY(900%); } }
+.rain-drop { position: absolute; top: -16%; width: 1.6px; height: 14%; border-radius: 2px; background: linear-gradient(rgba(220,235,255,0), rgba(220,235,255,.85)); animation: rain linear infinite; }
+@keyframes tremble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+.a-tremble { animation: tremble .35s ease-in-out infinite; }
+.notebook { background: repeating-linear-gradient(#FFFDF8 0 30px, #F7DCE5 30px 31px); }
+@media (prefers-reduced-motion: reduce) { .rain-drop, .a-tremble { animation: none !important; } .rain-drop { display: none; } }

@@ -50,7 +50,7 @@ export const LEVELS = [
 ] as const
 
 export type Screen =
-  | { name: 'loading' } | { name: 'title' } | { name: 'intro' } | { name: 'map' }
+  | { name: 'loading' } | { name: 'title' } | { name: 'prologue' } | { name: 'intro' } | { name: 'map' }
   | { name: 'level'; n: number } | { name: 'letter' } | { name: 'play' } | { name: 'catch' } | { name: 'handbook' }
 
 type Ctx = {
